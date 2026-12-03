@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07111d">
+  <meta name="description" content="Учебный проект о методах оптимизации 3D-графики в Unity на примере интерактивной сцены.">
+  <title>Методы оптимизации 3D-графики в Unity</title>
+  <link rel="stylesheet" href="./css/app.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="city-canvas" aria-label="Интерактивная учебная 3D-сцена"></canvas>
+
+  <div id="loading-screen" class="loading-screen">
+    <div class="cube-logo" aria-hidden="true">
+      <span class="cube-body">
+        <span class="cube-face cube-front">3D</span>
+        <span class="cube-face cube-top"></span>
+        <span class="cube-face cube-side"></span>
+      </span>
+    </div>
+    <div class="loading-title">УРОКИ ОПТИМИЗАЦИИ</div>
+    <div class="loading-track"><i></i></div>
+    <div id="loading-status" class="loading-status">Подготовка процедурного города...</div>
+  </div>
+
+  <main id="main-menu" class="main-menu is-hidden">
+    <div class="menu-shade"></div>
+    <header class="brand-row">
+      <div class="cube-logo" aria-hidden="true">
+      <span class="cube-body">
+        <span class="cube-face cube-front">3D</span>
+        <span class="cube-face cube-top"></span>
+        <span class="cube-face cube-side"></span>
+      </span>
+    </div>
+      <div>
+        <div class="brand-name">УРОКИ ОПТИМИЗАЦИИ</div>
+        <div class="brand-caption">Практический учебный проект</div>
+      </div>
+      <div class="menu-actions">
+        <button id="open-about" class="button button-ghost" type="button">О проекте</button>
+      </div>
+    </header>
+
+    <section class="hero-copy">
+      <div class="eyebrow"><span></span> УЧЕБНЫЙ ПРОЕКТ</div>
+      <h1>Методы оптимизации<br><em>3D-графики в Unity</em></h1>
+      <p class="hero-description">Выберите метод, разберитесь, как он работает, и проверьте его на городской сцене.</p>
+      <div class="hero-actions">
+        <button id="start-free" class="button button-primary">Начать урок <span>↗</span></button>
+        <div class="hero-meta"><b>07</b><span>методов<br>оптимизации</span></div>
+      </div>
+    </section>
+
+    <section class="course-section">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">ПРОГРАММА ОБУЧЕНИЯ</div>
+          <h2>Выберите метод оптимизации</h2>
+        </div>
+      </div>
+      <div id="lesson-cards" class="lesson-grid"></div>
+    </section>
+  </main>
+
+  <main id="workspace" class="workspace is-hidden">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <button id="back-to-menu" class="icon-button" type="button" aria-label="Вернуться в меню" title="В меню"><span class="material-symbols-outlined" aria-hidden="true">←</span></button>
+        <div class="cube-logo small" aria-hidden="true">
+          <span class="cube-body">
+            <span class="cube-face cube-front">3D</span>
+            <span class="cube-face cube-top"></span>
+            <span class="cube-face cube-side"></span>
+          </span>
+        </div>
+        <div><div class="brand-name">Оптимизация в Unity</div></div>
+      </div>
+      <div class="workspace-title"><span id="current-lesson-label">Свободный режим</span></div>
+      <div class="topbar-actions">
+        <button id="capture-baseline" class="button button-ghost">Базовый замер · 5 с</button>
+        <button id="compare-results" class="button button-primary button-small">Сравнить · 5 с</button>
+      </div>
+    </header>
+
+    <aside class="side-panel methods-panel">
+      
+      <div class="panel-title-row"><h2>Оптимизация</h2><span id="active-count" class="count-chip">0 / 7</span></div>
+      <p class="panel-subtitle">Методы применяются сразу. Нажмите «?», чтобы прочитать объяснение.</p>
+      <button id="toggle-all-methods" class="button button-ghost toggle-all-button" type="button">Включить все</button>
+      <div id="method-list" class="method-list"></div>
+      <div class="panel-divider"></div>
+      <div class="scene-controls-title">Управление</div>
+      <button id="toggle-time-of-day" class="control-row" type="button" aria-pressed="false"><span class="material-symbols-outlined control-icon" aria-hidden="true">☼</span><span id="time-of-day-label">Время суток: день</span><kbd>ДЕНЬ</kbd></button>
+      <button id="reset-camera" class="control-row" type="button"><span class="material-symbols-outlined control-icon" aria-hidden="true">⊙</span><span>Сбросить камеру</span></button>
+      <button id="reset-methods" class="control-row" type="button"><span class="material-symbols-outlined control-icon" aria-hidden="true">↻</span><span>Выключить все методы</span></button>
+      <button id="rebake-lighting" class="control-row is-hidden" type="button" disabled><span class="material-symbols-outlined control-icon" aria-hidden="true">⚡</span><span>Перезапечь освещение</span></button>
+    </aside>
+
+    <aside class="side-panel metrics-panel">
+      <div class="panel-title-row"><h2>Метрики</h2><span class="metric-period">среднее за 5 с</span></div>
+      <div class="metric-grid">
+        <div class="metric-card metric-primary"><span>FPS</span><strong id="metric-fps">--</strong><small>кадров / сек</small></div>
+        <div class="metric-card"><span>ВРЕМЯ КАДРА</span><strong id="metric-frame">-- <i>ms</i></strong><small>время кадра</small></div>
+        <div class="metric-card"><span>ВЫЗОВЫ ОТРИСОВКИ</span><strong id="metric-calls">--</strong><small>вызовы отрисовки</small></div>
+        <div class="metric-card"><span>ТРЕУГОЛЬНИКИ</span><strong id="metric-triangles">--</strong><small>треугольники</small></div>
+        <div class="metric-card"><span>ГЕОМЕТРИИ</span><strong id="metric-geometries">--</strong><small>буферы геометрии</small></div>
+        <div class="metric-card"><span>ТЕКСТУРЫ</span><strong id="metric-textures">--</strong><small>текстуры GPU</small></div>
+      </div>
+      <div class="panel-divider"></div>
+      <div class="scene-controls-title">Что изменилось</div>
+      <div id="optimization-summary" class="optimization-summary">Все методы выключены. Сцена работает в исходном режиме.</div>
+      <div class="scene-mini-stats"><div><span>Отображаемые здания</span><b id="stat-buildings">--</b></div><div><span>Зданий на низком LOD</span><b id="stat-lod-low">0</b></div><div><span>За пределами камеры</span><b id="stat-frustum">0</b></div><div><span>Инстансов деревьев</span><b id="stat-instances">0</b></div><div><span>Батчей</span><b id="stat-batches">0</b></div><div><span>Масштаб рендера</span><b id="stat-render-scale">70%</b></div><div><span>Запечено объектов</span><b id="stat-baked">0</b></div><div><span>Отключено мелких теней</span><b id="stat-shadow-casters">0</b></div><div><span>Разрешение карты теней</span><b id="stat-shadow-map">1024²</b></div></div>
+    </aside>
+
+    <section class="chart-dock">
+      <div class="chart-head"><div><h3>FPS и время кадра</h3></div><div class="chart-legend"><span><i class="legend-fps"></i> FPS</span><span><i class="legend-frame"></i> Frame Time</span></div></div>
+      <div class="chart-canvas-wrap"><canvas id="performance-chart" width="900" height="190"></canvas></div>
+      <div class="chart-footer"><span>История измерений</span><span>Среднее за 5 секунд</span></div>
+    </section>
+
+    <div class="scene-help">Перетаскивайте мышью, чтобы повернуть город</div>
+    <div id="toast" class="toast"></div>
+  </main>
+
+  <div id="about-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="about-title">
+    <section class="about-modal">
+      <button id="close-about" class="modal-close" aria-label="Закрыть">×</button>
+      <div class="modal-kicker">ИНФОРМАЦИЯ О ПРОЕКТЕ</div>
+      <h2 id="about-title">О проекте</h2>
+      <p class="about-lead">Методы оптимизации 3D-графики в Unity</p>
+      <p class="about-description">Проект показывает на примере городской сцены, как разные приёмы оптимизации меняют отрисовку и производительность. Для каждого метода есть краткое объяснение и пример реализации в Unity.</p>
+      <div class="about-facts">
+        <div><span>Год выполнения</span><strong>2026–2027</strong></div>
+        <div><span>Основной язык программирования</span><strong>JavaScript</strong></div>
+        <div><span>Дополнительная информация</span><strong>Сцена работает на Three.js и WebGL. Примеры применения методов приведены для Unity на C#.</strong></div>
+      </div>
+      <section class="about-profile-form" aria-labelledby="about-participants-title">
+        <h3 id="about-participants-title">Участники проекта</h3>
+        <p><strong>Создатель:</strong> Кошелев Евгений Сергеевич</p>
+        <p><strong>Руководитель:</strong> Пролыгина Елена Андреевна</p>
+        <p><strong>Группа:</strong> РУПО-126ит</p>
+      </section>
+    </section>
+  </div>
+
+  <div id="lesson-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <section class="lesson-modal">
+      <button id="close-modal" class="modal-close" aria-label="Закрыть">×</button>
+      <div class="modal-topline"><span id="modal-number" class="modal-number">01</span><span class="modal-kicker">УРОК</span><span id="modal-status" class="modal-status">ПРИМЕНЕНО К СЦЕНЕ</span></div>
+      <h2 id="modal-title">LOD</h2>
+      <div id="modal-subtitle" class="modal-subtitle">Level of Detail · Уровень детализации</div>
+      <p id="modal-summary" class="modal-summary"></p>
+      <div class="modal-columns">
+        <div class="modal-info-block"><div class="modal-section-title">ЧТО ИЗМЕНИЛОСЬ В СЦЕНЕ</div><ul id="modal-changes"></ul></div>
+        <div class="modal-info-block"><div class="modal-section-title">КАК ЭТО РЕАЛИЗУЕТСЯ В UNITY</div><div class="code-toolbar"><span>C# · UNITY</span><button id="copy-unity-code" class="copy-button">Копировать</button></div><pre><code id="modal-code"></code></pre></div>
+      </div>
+      <p id="modal-note" class="modal-note"></p>
+      <div class="modal-footer"><button id="modal-done" class="button button-ghost">Вернуться</button><button id="modal-open-practice" class="button button-primary is-hidden">Открыть в лаборатории <span>→</span></button></div>
+    </section>
+  </div>
+
+  <div id="compare-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="compare-title">
+    <section class="compare-modal">
+      <button id="close-compare" class="modal-close" aria-label="Закрыть">×</button>
+      <div class="modal-kicker">СРАВНЕНИЕ ЗАМЕРОВ</div>
+      <h2 id="compare-title">До и после оптимизации</h2>
+      <p class="compare-intro">Сравниваются два отдельных замера по 5 секунд. Во время замера не двигайте камеру.</p>
+      <div id="comparison-content" class="comparison-content"></div>
+      <div class="modal-footer"><span id="baseline-time">Базовый замер ещё не создан.</span><button id="compare-done" class="button button-primary">Закрыть</button></div>
+    </section>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
